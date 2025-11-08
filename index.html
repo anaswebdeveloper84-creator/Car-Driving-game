@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🚗 Simple Car Driving Game</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: Arial, sans-serif;
+    background: url('download.jpg') no-repeat center center fixed;
+    background-size: cover;
+    text-align: center;
+    overflow-x: hidden;
+  }
+  h1 { margin-top: 20px; color: #ff4500; text-shadow: 1px 1px 2px #000; }
+  .game-container {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .road {
+    position: relative;
+    width: 400px;
+    height: 600px;
+    background: url('download.jpg') center/cover no-repeat;
+    border: 2px solid white;
+    overflow: hidden;
+    border-radius: 15px;
+  }
+  .road-line {
+    position: absolute;
+    width: 8px;
+    height: 50px;
+    background: white;
+    left: 50%;
+    transform: translateX(-50%);
+    top: 0;
+    opacity: 0.8;
+  }
+  .car {
+    position: absolute;
+    bottom: 20px;
+    left: 175px;
+    font-size: 50px;
+    transition: left 0.1s;
+    z-index:2;
+  }
+  .obstacle {
+    position: absolute;
+    font-size: 50px;
+  }
+  #score {
+    font-weight: bold;
+    font-size: 1.3em;
+    color: #ff6347;
+    text-shadow: 1px 1px 2px #000;
+  }
+  button {
+    margin-top: 10px;
+    padding: 10px 20px;
+    font-size: 1em;
+    border:none;
+    background: #32cd32;
+    color: #000;
+    cursor: pointer;
+    border-radius: 5px;
+    font-weight: bold;
+  }
+  button:hover { background: #228b22; color:#fff; }
+</style>
+</head>
+<body>
+
+<h1>🚗 Simple Car Driving Game</h1>
+<p>Use ⬅️ and ➡️ arrows or swipe on mobile</p>
+
+<div class="game-container">
+  <div class="road" id="road"></div>
+</div>
+
+<p>Score: <span id="score">0</span></p>
+<button id="restart" style="display:none;">Restart Game</button>
+
+<script>
+const road = document.getElementById('road');
+const scoreDisplay = document.getElementById('score');
+const restartBtn = document.getElementById('restart');
+
+let carPosition = 175;
+let score = 0;
+let obstacles = [];
+let gameOver = false;
+let speed = 5;
+
+// Player car
+const car = document.createElement('div');
+car.classList.add('car');
+car.textContent = "🚗";
+road.appendChild(car);
+
+// Road lines
+const lines = [];
+for(let i=0;i<12;i++){
+  const line = document.createElement('div');
+  line.classList.add('road-line');
+  line.style.top = i*60 + 'px';
+  road.appendChild(line);
+  lines.push(line);
+}
+function moveLines(){
+  lines.forEach(line=>{
+    let top = parseInt(line.style.top);
+    top += speed;
+    if(top > 600) top = -50;
+    line.style.top = top + 'px';
+  });
+}
+
+// Obstacles
+function createObstacle(){
+  if(gameOver) return;
+  const obs = document.createElement('div');
+  obs.classList.add('obstacle');
+  const symbols = ["🚙","🛻","🚕","🚓","🚑"];
+  obs.textContent = symbols[Math.floor(Math.random()*symbols.length)];
+  obs.style.left = [50, 120, 190, 260, 330][Math.floor(Math.random()*5)] + 'px';
+  obs.style.top = '-60px';
+  road.appendChild(obs);
+  obstacles.push(obs);
+}
+
+// Move obstacles
+function moveObstacles(){
+  obstacles.forEach((obs,index)=>{
+    let top = parseInt(obs.style.top);
+    top += speed;
+    obs.style.top = top + 'px';
+
+    if(top > 600){
+      obs.remove();
+      obstacles.splice(index,1);
+      score++;
+      scoreDisplay.textContent = score;
+      if(score % 5 === 0) speed += 1;
+    }
+
+    // Collision detection
+    const carRect = car.getBoundingClientRect();
+    const obsRect = obs.getBoundingClientRect();
+    if(!(carRect.right < obsRect.left || carRect.left > obsRect.right || carRect.bottom < obsRect.top || carRect.top > obsRect.bottom)){
+      endGame();
+    }
+  });
+}
+
+// Car movement
+document.addEventListener('keydown', e=>{
+  if(e.key === "ArrowLeft" && carPosition > 0){
+    carPosition -= 60;
+    car.style.left = carPosition + 'px';
+  }
+  if(e.key === "ArrowRight" && carPosition < 350){
+    carPosition += 60;
+    car.style.left = carPosition + 'px';
+  }
+});
+
+// Touch controls
+let startX = null;
+road.addEventListener('touchstart', e=>{ startX = e.touches[0].clientX; });
+road.addEventListener('touchmove', e=>{
+  if(!startX) return;
+  let moveX = e.touches[0].clientX - startX;
+  if(moveX > 30 && carPosition < 350){
+    carPosition += 60; car.style.left = carPosition + 'px'; startX = e.touches[0].clientX;
+  } else if(moveX < -30 && carPosition > 0){
+    carPosition -= 60; car.style.left = carPosition + 'px'; startX = e.touches[0].clientX;
+  }
+});
+
+// End game
+function endGame(){
+  gameOver = true;
+  alert("Game Over! Score: " + score);
+  restartBtn.style.display = 'inline-block';
+}
+
+// Restart
+restartBtn.addEventListener('click', ()=>{
+  obstacles.forEach(obs=>obs.remove());
+  obstacles = [];
+  score = 0; speed = 5;
+  carPosition = 175; car.style.left = carPosition + 'px';
+  scoreDisplay.textContent = score;
+  gameOver = false;
+  restartBtn.style.display = 'none';
+});
+
+// Game loop
+function gameLoop(){
+  if(!gameOver){
+    moveLines();
+    moveObstacles();
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+setInterval(createObstacle, 1500);
+gameLoop();
+</script>
+
+</body>
+</html>
